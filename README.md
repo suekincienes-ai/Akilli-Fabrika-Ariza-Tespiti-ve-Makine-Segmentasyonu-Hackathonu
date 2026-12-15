@@ -1,4 +1,4 @@
-# Akıllı Fabrika: Arıza Tespiti ve Makine Segmentasyonu
+# Akıllı Fabrika: Arıza Tespiti ve Makine Segmentasyonu Hackathonu
 
 BIL 307 Hackathon projesi. Bu projede fabrika sensör verisinden makine arızaları tahmin ediliyor, makineler sensör profillerine göre kümeleniyor ve sensör verisinin yapısı PCA ile inceleniyor.
 
