@@ -1,0 +1,136 @@
+{
+  "grup_no": 8,
+  "uyeler": [
+    {
+      "ad_soyad": "Enes Talha Şuekinci",
+      "ogrenci_no": "24010903051"
+    },
+    {
+      "ad_soyad": "Berat Emiroğlu",
+      "ogrenci_no": "24010903045"
+    },
+    {
+      "ad_soyad": "Batuhan Satılmış",
+      "ogrenci_no": "24010903039"
+    }
+  ],
+  "veri_hazirlik": {
+    "cikarilan_sutunlar": [
+      "id",
+      "seri_no",
+      "sicaklik_f",
+      "kalibrasyon_kodu",
+      "teknisyen_cagrildi"
+    ],
+    "cikarma_gerekcesi": "teknisyen_cagrildi büyük olasılıkla arızadan sonra oluşan bilgi (sızıntı). sicaklik_f, sicaklik_c'nin kopyası; eksik °C değerlerini doldurduktan sonra çıkarıldı. id, seri_no ve kalibrasyon_kodu kimlik/kod niteliğinde. seri_no yalnızca CV gruplaması için kullanıldı.",
+    "eksik_deger_yontemi": "Sıcaklık °F sütunundan dolduruldu. CatBoost ve LightGBM kalan eksikleri kendisi işliyor, diğer modellerde medyan. Makine tipi bulunurken KNNImputer (k=15).",
+    "aykiri_deger_yontemi": "-999 ve nem=150 sensör hata kodu sayılıp eksik değere çevrildi. Diğer uç değerler arıza belirtisi olabileceği için korundu.",
+    "olcekleme": "Sensörler makine tipinin medyan ve standart sapmasına göre ölçeklendi. Lojistik regresyon ve SVM'de ayrıca StandardScaler.",
+    "kategorik_kodlama": "vardiya için One-Hot Encoding"
+  },
+  "siniflandirma": {
+    "dogrulama_yontemi": "3 tekrarlı iç içe 5 katlı StratifiedGroupKFold (grup: seri_no). Eşik yalnızca eğitim katlarında seçildi.",
+    "dengesizlik_yontemi": "OOF olasılıklarıyla F1'i en yükselten karar eşiği (0.374)",
+    "denenen_modeller": [
+      {
+        "model": "NaiveBayes",
+        "hiperparametreler": {},
+        "dogrulama_f1": 0.7211
+      },
+      {
+        "model": "kNN",
+        "hiperparametreler": {
+          "n_neighbors": 15
+        },
+        "dogrulama_f1": 0.6924
+      },
+      {
+        "model": "LojistikRegresyon",
+        "hiperparametreler": {
+          "C": 1.0
+        },
+        "dogrulama_f1": 0.7315
+      },
+      {
+        "model": "SVM",
+        "hiperparametreler": {
+          "C": 1.0,
+          "gamma": 0.03
+        },
+        "dogrulama_f1": 0.7485
+      },
+      {
+        "model": "KararAgaci",
+        "hiperparametreler": {
+          "max_depth": 5,
+          "min_samples_leaf": 15
+        },
+        "dogrulama_f1": 0.7775
+      },
+      {
+        "model": "RandomForest",
+        "hiperparametreler": {
+          "n_estimators": 400,
+          "min_samples_leaf": 3
+        },
+        "dogrulama_f1": 0.8219
+      },
+      {
+        "model": "LightGBM",
+        "hiperparametreler": {
+          "n_estimators": 200,
+          "learning_rate": 0.03,
+          "num_leaves": 8,
+          "min_child_samples": 30
+        },
+        "dogrulama_f1": 0.8296
+      },
+      {
+        "model": "CatBoost",
+        "hiperparametreler": {
+          "iterations": 400,
+          "depth": 2,
+          "learning_rate": 0.03,
+          "l2_leaf_reg": 5
+        },
+        "dogrulama_f1": 0.8367
+      }
+    ],
+    "secilen_model": "CatBoost",
+    "en_onemli_3_ozellik": [
+      "titresim_mm_s",
+      "son_bakim_gun",
+      "sicaklik_c"
+    ]
+  },
+  "kumeleme": {
+    "yontem": "Gaussian Mixture Model (GMM)",
+    "kume_sayisi": 4,
+    "k_secim_yontemi": "Calinski-Harabasz, BIC ve Elbow K=4'ü gösterdi. Silhouette ve Davies-Bouldin K=3'ü biraz önde gösterdi, senaryodaki dört makine tipi de dikkate alınarak K=4 seçildi.",
+    "kullanilan_sutunlar": [
+      "sicaklik_c",
+      "titresim_mm_s",
+      "basinc_bar",
+      "akim_a",
+      "gurultu_db"
+    ],
+    "olcekleme": "basinc_bar için logaritma, ardından StandardScaler"
+  },
+  "pca": {
+    "bilesen_sayisi": 4,
+    "aciklanan_varyans_orani": 0.9549,
+    "yorum": "7 sensörde ilk 4 bileşen varyansın %95.5'ini açıklıyor. PC1 (%59.4) beş sensörün ortak yönü ve makine tipini yansıtıyor. PC2 ve PC3 devir ile nemden geliyor, kümeleri ayırmıyor."
+  },
+  "gerekceler": {
+    "secilen_model_neden": "CatBoost nested CV F1 0.837, LightGBM 0.830, lojistik regresyon 0.732. CatBoost ile LightGBM arasındaki fark katlar arası oynamanın altında. Precision 0.851, recall 0.823, accuracy 0.959. CatBoost eksik değerleri kendisi işliyor. depth=2 seçildi, çünkü daha derin ağaçlar CV skorunu artırmadan overfitting'i büyüttü (train F1 0.878, fark 4.2 puan).",
+    "fark_edilen_veri_sorunlari": "Sayısal sütunların çoğunda yaklaşık %5 eksik değer, -999 ve nem=150 hata kodları, birbirinin kopyası sıcaklık sütunları, sızıntı şüpheli teknisyen_cagrildi ve azınlıktaki arıza sınıfı (%12.7).",
+    "kumeleme_ve_siniflandirma_iliskisi": "Arıza, sensörün mutlak değerinden çok kendi makine tipinin normalinden sapmasına bağlı. Train verisinde tip GMM ile bulunup sapmalar hesaplanınca CatBoost F1 0.777 değerinden (ham özellikler, depth=4) 0.837 değerine (sapma özellikleri, depth=2) çıktı."
+  },
+  "yapay_zeka_kullanimi": {
+    "kullanildi": true,
+    "araclar": [
+      "Claude Code (Claude Opus 5.5)"
+    ],
+    "ne_icin": "Veri analizi, yöntem ve özellik önerileri, model karşılaştırma deneyleri, istatistiksel testler, SHAP analizi, notebook kodunun ve ozet.json metinlerinin hazırlanması."
+  }
+}
